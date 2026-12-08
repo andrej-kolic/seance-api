@@ -201,6 +201,10 @@ Resources:
               - apigateway:PUT
               - apigateway:PATCH
               - apigateway:DELETE
+              # deploy.sh tags every stack, and API Gateway checks these actions
+              # when it creates a tagged resource, e.g. the $default stage.
+              - apigateway:TagResource
+              - apigateway:UntagResource
             Resource:
               - !Sub 'arn:aws:apigateway:${AWS::Region}::/apis'
               - !Sub 'arn:aws:apigateway:${AWS::Region}::/apis/*'
