@@ -1,7 +1,6 @@
 version: 2
 updates:
   # "/" covers .github/workflows only; each local action needs its own entry.
-  # npm joins when the handler brings a package.json.
   - package-ecosystem: github-actions
     directories:
       - /
@@ -13,5 +12,16 @@ updates:
       default-days: 3
     groups:
       github-actions:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      npm:
         patterns:
           - '*'

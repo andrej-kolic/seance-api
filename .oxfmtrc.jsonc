@@ -1,0 +1,16 @@
+// oxfmt config, the same as Séance's.
+// Options: https://oxc.rs/docs/guide/usage/formatter/config-file-reference.html
+{
+  "singleQuote": true,
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "dist/",
+    "pnpm-lock.yaml",
+    // rulesync outputs and sources.
+    ".cursor/",
+    ".claude/",
+    ".rulesync/",
+    "rulesync.jsonc",
+  ],
+}

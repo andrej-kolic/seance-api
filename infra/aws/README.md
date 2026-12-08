@@ -39,4 +39,4 @@ The first deploy of a stage waits for DNS validation of its certificate, usually
 
 ## Checks
 
-The `Verify: Code` workflow runs actionlint, zizmor, shellcheck and cfn-lint on every PR; none of them needs AWS credentials.
+The `Verify: Code` workflow runs the handler's format, type, lint and test checks and its build, then actionlint, zizmor, shellcheck and cfn-lint, on every PR; none of them needs AWS credentials.
