@@ -6,6 +6,12 @@ Parameters:
     Type: String
     Description: 'Function name, also its role and log group name, e.g. seance-api-staging'
 
+  AllowedOrigins:
+    Type: String
+
+  AllowLocalhost:
+    Type: String
+
   NodeRuntime:
     Type: String
 
@@ -49,6 +55,14 @@ Resources:
       Role: !GetAtt LambdaExecutionRole.Arn
       MemorySize: !Ref LambdaMemory
       Timeout: !Ref LambdaTimeout
+      # The proxy answers CORS itself from these, because API Gateway can't allow localhost on
+      # any port: it takes only exact origins, *, or http://*. For staging, e.g.
+      # ALLOWED_ORIGINS=https://seance-dev.andrejkolic.com,https://seance-staging.andrejkolic.com
+      # and ALLOW_LOCALHOST=true, which also accepts http://localhost:5173 or http://127.0.0.1:4173.
+      Environment:
+        Variables:
+          ALLOWED_ORIGINS: !Ref AllowedOrigins
+          ALLOW_LOCALHOST: !Ref AllowLocalhost
       # A placeholder until the code deploy replaces it; a stack update leaves the deployed code alone,
       # because CloudFormation only compares this inline text with the template's previous text.
       # It answers every request with 503 {"error":"not deployed yet"}.

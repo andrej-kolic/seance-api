@@ -3,14 +3,14 @@
 One CloudFormation stack per stage, `seance-api-staging` and `seance-api-production`. Each holds:
 
 - a Lambda function, the proxy (a placeholder answering 503 until its code is deployed),
-- an API Gateway HTTP API with one route, `POST /`, plus CORS for the stage's origins and request throttling,
+- an API Gateway HTTP API with two routes, `POST /` for the RPC calls and `OPTIONS /` for the browser's CORS check, plus request throttling,
 - a custom domain with its ACM certificate and Route 53 records, e.g. `https://seance-api-staging.andrejkolic.com`.
 
-Each stage's subdomain, allowed origins and throttling live in [`deploy-config.json`](deploy-config.json).
+Each stage's subdomain, allowed origins and throttling live in [`deploy-config.json`](deploy-config.json). The proxy itself checks the origins, because API Gateway can't allow localhost on any port.
 
 | Stage | URL | Séance sites it accepts |
 | --- | --- | --- |
-| staging | `https://seance-api-staging.andrejkolic.com` | `seance-dev`, `seance-staging`, local Vite (`http://localhost:5173`) |
+| staging | `https://seance-api-staging.andrejkolic.com` | `seance-dev`, `seance-staging`, and any `localhost` or `127.0.0.1` port |
 | production | `https://seance-api.andrejkolic.com` | `seance` |
 
 ## One-time setup: GitHub OIDC

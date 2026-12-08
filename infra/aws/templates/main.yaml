@@ -35,8 +35,15 @@ Parameters:
     Description: 'Route 53 hosted zone ID of DomainName'
 
   AllowedOrigins:
-    Type: CommaDelimitedList
-    Description: 'Browser origins that may call the API, e.g. https://seance.andrejkolic.com'
+    Type: String
+    Description: 'Comma-separated browser origins the proxy accepts, e.g. https://seance.andrejkolic.com'
+
+  AllowLocalhost:
+    Type: String
+    Description: 'Whether the proxy also accepts pages on the caller''s own machine on any port, e.g. http://localhost:4173'
+    AllowedValues:
+      - 'true'
+      - 'false'
 
   ThrottlingRateLimit:
     Type: Number
@@ -84,6 +91,8 @@ Resources:
       TemplateURL: ./lambda.yaml
       Parameters:
         FunctionName: !Sub '${ProjectName}-${Environment}'
+        AllowedOrigins: !Ref AllowedOrigins
+        AllowLocalhost: !Ref AllowLocalhost
         NodeRuntime: !Ref NodeRuntime
         LambdaMemory: !Ref LambdaMemory
         LambdaTimeout: !Ref LambdaTimeout
@@ -98,7 +107,6 @@ Resources:
         SubDomain: !Ref SubDomain
         CertificateArn: !GetAtt CertificateStack.Outputs.CertificateArn
         LambdaFunctionArn: !GetAtt LambdaStack.Outputs.FunctionArn
-        AllowedOrigins: !Join [',', !Ref AllowedOrigins]
         ThrottlingRateLimit: !Ref ThrottlingRateLimit
         ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
 

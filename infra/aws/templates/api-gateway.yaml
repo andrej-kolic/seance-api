@@ -18,10 +18,6 @@ Parameters:
   LambdaFunctionArn:
     Type: String
 
-  AllowedOrigins:
-    Type: CommaDelimitedList
-    Description: 'Browser origins that may call the API, e.g. https://seance.andrejkolic.com'
-
   ThrottlingRateLimit:
     Type: Number
 
@@ -41,19 +37,6 @@ Resources:
       Name: !Ref ApiName
       Description: 'Séance RPC proxy'
       ProtocolType: HTTP
-      # API Gateway answers the browser's preflight itself and adds these headers to every answer,
-      # so the function needn't. A browser on another origin can't read the answers; a client
-      # outside a browser ignores CORS, which is why the function checks the origin as well.
-      # Séance's @solana/kit sends content-type and solana-client, e.g. "solana-client: js/8.6.0".
-      CorsConfiguration:
-        AllowOrigins: !Ref AllowedOrigins
-        AllowMethods:
-          - POST
-        AllowHeaders:
-          - content-type
-          - solana-client
-        MaxAge: 86400
-        AllowCredentials: false
 
   LambdaIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -63,13 +46,22 @@ Resources:
       IntegrationUri: !Ref LambdaFunctionArn
       PayloadFormatVersion: '2.0'
 
-  # JSON-RPC uses POST to one URL, so POST / is the only route; anything else gets 404 from
-  # API Gateway without starting the function.
+  # JSON-RPC uses POST to one URL, and the browser checks CORS with OPTIONS to the same URL first,
+  # so these are the only routes; anything else gets 404 from API Gateway without starting the function.
+  # No CorsConfiguration: the function answers CORS itself (see lambda.yaml), and with one set,
+  # API Gateway would answer OPTIONS itself and drop the function's CORS headers.
   RpcRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: 'POST /'
+      Target: !Sub 'integrations/${LambdaIntegration}'
+
+  PreflightRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'OPTIONS /'
       Target: !Sub 'integrations/${LambdaIntegration}'
 
   DefaultStage:
