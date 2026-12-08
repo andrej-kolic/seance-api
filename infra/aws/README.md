@@ -10,7 +10,7 @@ Each stage's subdomain, allowed origins and throttling live in [`deploy-config.j
 
 | Stage | URL | Séance sites it accepts |
 | --- | --- | --- |
-| staging | `https://seance-api-staging.andrejkolic.com` | `seance-dev`, `seance-staging` |
+| staging | `https://seance-api-staging.andrejkolic.com` | `seance-dev`, `seance-staging`, local Vite (`http://localhost:5173`) |
 | production | `https://seance-api.andrejkolic.com` | `seance` |
 
 ## One-time setup: GitHub OIDC

@@ -12,7 +12,7 @@
         "DomainName": "andrejkolic.com",
         "SubDomain": "seance-api-staging",
         "HostedZoneId": "Z00295123IDZ7CVMX671W",
-        "AllowedOrigins": "https://seance-dev.andrejkolic.com,https://seance-staging.andrejkolic.com",
+        "AllowedOrigins": "http://localhost:5173,https://seance-dev.andrejkolic.com,https://seance-staging.andrejkolic.com",
         "ThrottlingRateLimit": "2",
         "ThrottlingBurstLimit": "5"
       }
