@@ -65,6 +65,13 @@ Resources:
   # match this stack (seance-api-github-oidc) and its role, so the deploy role could raise its own rights.
   GitHubActionsPolicy:
     Type: AWS::IAM::ManagedPolicy
+    # cfn-lint's list of actions (W3037) lacks apigateway:TagResource, but AWS
+    # denies creating a tagged API Gateway stage without it.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3037
     Properties:
       PolicyDocument:
         Version: '2012-10-17'
