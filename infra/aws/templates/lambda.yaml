@@ -12,6 +12,10 @@ Parameters:
   AllowLocalhost:
     Type: String
 
+  RpcUpstreamUrl:
+    Type: String
+    NoEcho: true
+
   NodeRuntime:
     Type: String
 
@@ -63,6 +67,8 @@ Resources:
         Variables:
           ALLOWED_ORIGINS: !Ref AllowedOrigins
           ALLOW_LOCALHOST: !Ref AllowLocalhost
+          # The provider URL with its key, so the key stays out of the browser and the repo.
+          RPC_UPSTREAM_URL: !Ref RpcUpstreamUrl
       # A placeholder until the code deploy replaces it; a stack update leaves the deployed code alone,
       # because CloudFormation only compares this inline text with the template's previous text.
       # It answers every request with 503 {"error":"not deployed yet"}.

@@ -86,12 +86,22 @@ package_artifacts() {
 deploy_infrastructure() {
     print_info "Deploying infrastructure..."
 
+    # The provider URL carries its key, so it is added here rather than to PARAMETERS, which
+    # get_config logs. Without it, `aws cloudformation deploy` keeps the stack's current value;
+    # a new stack fails, because RpcUpstreamUrl has no default.
+    local parameters=("${PARAMETERS[@]}")
+    if [ -n "${RPC_UPSTREAM_URL:-}" ]; then
+        parameters+=("RpcUpstreamUrl=${RPC_UPSTREAM_URL}")
+    else
+        print_warning "RPC_UPSTREAM_URL is not set: keeping the stack's current provider URL"
+    fi
+
     if ! aws cloudformation deploy \
         --region "$REGION" \
         --stack-name "$STACK_NAME" \
         --template-file "${ROOT_DIR}/packaged.template" \
         --capabilities CAPABILITY_NAMED_IAM \
-        --parameter-overrides "${PARAMETERS[@]}" \
+        --parameter-overrides "${parameters[@]}" \
         --tags Solution="$PROJECT_NAME" Environment="$ENVIRONMENT" \
         --no-fail-on-empty-changeset; then
         print_error "Failed to deploy infrastructure"
@@ -119,6 +129,46 @@ get_stack_outputs() {
     done <<< "$outputs"
 }
 
+# Uploads the built handler (dist/index.mjs from `pnpm build`) as the stage's function code,
+# replacing the placeholder lambda.yaml creates, and waits until the function runs it.
+deploy_lambda() {
+    local bundle="${ROOT_DIR}/../../dist/index.mjs"
+    local archive="${ROOT_DIR}/function.zip"
+
+    if [ ! -f "$bundle" ]; then
+        print_error "No $bundle: run 'pnpm build' first"
+        exit 1
+    fi
+
+    local function_name
+    if ! function_name=$(aws cloudformation describe-stacks \
+        --stack-name "$STACK_NAME" \
+        --region "$REGION" \
+        --query "Stacks[0].Outputs[?OutputKey=='LambdaFunctionName'].OutputValue" \
+        --output text) || [ -z "$function_name" ] || [ "$function_name" = "None" ]; then
+        print_error "No LambdaFunctionName output in stack $STACK_NAME: deploy the infrastructure first"
+        exit 1
+    fi
+
+    print_info "Deploying the handler to $function_name..."
+    rm -f "$archive"
+    # -j stores index.mjs at the archive's root, where the runtime looks for index.handler.
+    zip -j -q "$archive" "$bundle"
+
+    if ! aws lambda update-function-code \
+        --region "$REGION" \
+        --function-name "$function_name" \
+        --zip-file "fileb://$archive" > /dev/null; then
+        print_error "Failed to update the function code"
+        exit 1
+    fi
+    if ! aws lambda wait function-updated-v2 --region "$REGION" --function-name "$function_name"; then
+        print_error "The function did not finish updating"
+        exit 1
+    fi
+    print_success "Lambda deployment completed!"
+}
+
 validate_template() {
     print_info "Validating CloudFormation templates..."
 
@@ -142,6 +192,7 @@ print_help() {
     print_info "  help     - Show this help message"
     print_info "  validate - Validate the templates with CloudFormation"
     print_info "  infra    - Deploy the environment's stack"
+    print_info "  lambda   - Upload dist/index.mjs as the environment's function code"
     print_info "  outputs  - Display the environment's stack outputs"
     print_info ""
     print_info "See deploy-config.json for available environments"
@@ -165,6 +216,12 @@ main() {
             package_artifacts
             deploy_infrastructure
             get_stack_outputs
+            ;;
+        "lambda")
+            check_dependencies
+            get_aws_account_id
+            get_config
+            deploy_lambda
             ;;
         "outputs")
             check_dependencies

@@ -47,4 +47,5 @@ jobs:
           environment: ${{ inputs.environment }}
           action: infra
           aws-role-arn: ${{ secrets.AWS_ROLE_ARN }}
+          rpc-upstream-url: ${{ secrets.RPC_UPSTREAM_URL }}
           aws-region: ${{ env.AWS_DEFAULT_REGION }}

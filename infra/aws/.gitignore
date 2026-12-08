@@ -1,2 +1,4 @@
 # Written by deploy.sh: the main template with its nested templates uploaded to S3.
 packaged.template
+# Written by deploy.sh: the archive the lambda action uploads.
+function.zip

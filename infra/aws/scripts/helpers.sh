@@ -39,4 +39,9 @@ check_dependencies() {
         print_error "AWS CLI is required but not installed. Please install AWS CLI first."
         exit 1
     fi
+
+    if ! command -v zip &> /dev/null; then
+        print_error "zip is required but not installed. Please install zip first."
+        exit 1
+    fi
 }
