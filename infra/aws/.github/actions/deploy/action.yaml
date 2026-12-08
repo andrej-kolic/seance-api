@@ -1,11 +1,11 @@
-name: 'Deploy RPC proxy infrastructure'
+name: 'Deploy RPC proxy'
 description: 'Signs in to AWS through OIDC and runs infra/aws/scripts/deploy.sh for one environment'
 inputs:
   environment:
     description: 'Deployment environment (staging, production)'
     required: true
   action:
-    description: 'deploy.sh action (infra, outputs)'
+    description: 'deploy.sh action (infra, lambda, outputs)'
     required: true
   aws-role-arn:
     description: 'AWS IAM Role ARN for OIDC authentication'

@@ -1,0 +1,71 @@
+name: 'Deploy: AWS: Lambda'
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+concurrency:
+  # One code deploy per environment at a time; a newer one waits for the running one.
+  group: ${{ github.workflow }}-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  AWS_DEFAULT_REGION: us-east-1
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-lambda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Signs in to AWS with GitHub's OIDC role, which trusts only jobs in these environments.
+      id-token: write
+
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No `cache` input: a deploy installs from the lockfile only, never from a pnpm
+      # store another run could have saved.
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check:type
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Build the handler
+        run: pnpm build
+
+      - name: Deploy the Lambda function to ${{ inputs.environment }}
+        uses: ./infra/aws/.github/actions/deploy
+        with:
+          environment: ${{ inputs.environment }}
+          action: lambda
+          aws-role-arn: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_DEFAULT_REGION }}

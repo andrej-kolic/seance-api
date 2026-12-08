@@ -27,10 +27,11 @@ It reuses the account's GitHub OIDC provider (`oidc.oidc_arn` in `deploy-config.
 
 ## Deploy
 
-Run the **Deploy: AWS: Infrastructure** workflow and choose the environment. Locally, with AWS credentials:
+Deploy the infrastructure first, then the Lambda function: run the **Deploy: AWS: Infrastructure** workflow, then **Deploy: AWS: Lambda**, and choose the environment in each. A stack update leaves the deployed code alone. Locally, with AWS credentials:
 
 ```bash
 ./infra/aws/scripts/deploy.sh infra staging     # create or update the stack
+pnpm build && ./infra/aws/scripts/deploy.sh lambda staging   # upload dist/index.mjs
 ./infra/aws/scripts/deploy.sh outputs staging   # print ApiUrl, LambdaFunctionName, ...
 ./infra/aws/scripts/deploy.sh validate          # check the templates with CloudFormation
 ```
