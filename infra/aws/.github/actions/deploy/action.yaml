@@ -10,6 +10,10 @@ inputs:
   aws-role-arn:
     description: 'AWS IAM Role ARN for OIDC authentication'
     required: true
+  rpc-upstream-url:
+    description: 'RPC provider URL with its key, for the infra action; empty keeps the stack''s current value'
+    required: false
+    default: ''
   aws-region:
     description: 'AWS region for deployment'
     required: false
@@ -30,4 +34,5 @@ runs:
       env:
         ENVIRONMENT: ${{ inputs.environment }}
         ACTION: ${{ inputs.action }}
+        RPC_UPSTREAM_URL: ${{ inputs.rpc-upstream-url }}
       run: ./infra/aws/scripts/deploy.sh "$ACTION" "$ENVIRONMENT"

@@ -86,12 +86,22 @@ package_artifacts() {
 deploy_infrastructure() {
     print_info "Deploying infrastructure..."
 
+    # The provider URL carries its key, so it is added here rather than to PARAMETERS, which
+    # get_config logs. Without it, `aws cloudformation deploy` keeps the stack's current value;
+    # a new stack fails, because RpcUpstreamUrl has no default.
+    local parameters=("${PARAMETERS[@]}")
+    if [ -n "${RPC_UPSTREAM_URL:-}" ]; then
+        parameters+=("RpcUpstreamUrl=${RPC_UPSTREAM_URL}")
+    else
+        print_warning "RPC_UPSTREAM_URL is not set: keeping the stack's current provider URL"
+    fi
+
     if ! aws cloudformation deploy \
         --region "$REGION" \
         --stack-name "$STACK_NAME" \
         --template-file "${ROOT_DIR}/packaged.template" \
         --capabilities CAPABILITY_NAMED_IAM \
-        --parameter-overrides "${PARAMETERS[@]}" \
+        --parameter-overrides "${parameters[@]}" \
         --tags Solution="$PROJECT_NAME" Environment="$ENVIRONMENT" \
         --no-fail-on-empty-changeset; then
         print_error "Failed to deploy infrastructure"

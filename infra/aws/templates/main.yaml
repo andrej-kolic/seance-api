@@ -45,6 +45,13 @@ Parameters:
       - 'true'
       - 'false'
 
+  RpcUpstreamUrl:
+    Type: String
+    NoEcho: true
+    Description: 'RPC provider URL the proxy forwards to, key included, e.g. https://mainnet.helius-rpc.com/?api-key=…; from the GitHub environment secret RPC_UPSTREAM_URL'
+    AllowedPattern: '^https://.+'
+    ConstraintDescription: 'Must be an https:// URL'
+
   ThrottlingRateLimit:
     Type: Number
     Description: 'Steady requests per second API Gateway lets through for this stage'
@@ -93,6 +100,7 @@ Resources:
         FunctionName: !Sub '${ProjectName}-${Environment}'
         AllowedOrigins: !Ref AllowedOrigins
         AllowLocalhost: !Ref AllowLocalhost
+        RpcUpstreamUrl: !Ref RpcUpstreamUrl
         NodeRuntime: !Ref NodeRuntime
         LambdaMemory: !Ref LambdaMemory
         LambdaTimeout: !Ref LambdaTimeout

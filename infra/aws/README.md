@@ -25,6 +25,18 @@ With admin AWS credentials and `gh`, `jq` and the AWS CLI installed, run once:
 
 It reuses the account's GitHub OIDC provider (`oidc.oidc_arn` in `deploy-config.json`), deploys the `seance-api-github-oidc` stack and prints the role ARN. Save it as the repo secret `AWS_ROLE_ARN`. Run it again after adding an environment to `deploy-config.json`, so the role trusts it.
 
+## One-time setup: the RPC provider URL
+
+The proxy forwards each call to `RPC_UPSTREAM_URL`, the provider's URL with its key, e.g. `https://mainnet.helius-rpc.com/?api-key=…`. Save it as the secret `RPC_UPSTREAM_URL` of each GitHub environment, `staging` and `production`:
+
+```bash
+gh secret set RPC_UPSTREAM_URL --env staging
+```
+
+**Deploy: AWS: Infrastructure** passes it to the stack as a hidden parameter, which becomes the function's environment variable, so changing it means running that workflow again. A local `deploy.sh infra` reads it from the shell's `RPC_UPSTREAM_URL`, and without it keeps the stack's current value.
+
+Why: [Provider URL comes from a GitHub environment secret](../../docs/decisions/0001-provider-url-from-github-environment-secret.md)
+
 ## Deploy
 
 Deploy the infrastructure first, then the Lambda function: run the **Deploy: AWS: Infrastructure** workflow, then **Deploy: AWS: Lambda**, and choose the environment in each. A stack update leaves the deployed code alone. Locally, with AWS credentials:
