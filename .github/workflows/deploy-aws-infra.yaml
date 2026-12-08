@@ -1,0 +1,50 @@
+name: 'Deploy: AWS: Infrastructure'
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+concurrency:
+  # One infra deploy per environment at a time; a second waits instead of cancelling
+  # the first, because a cancelled CloudFormation deploy leaves the stack rolling back.
+  group: ${{ github.workflow }}-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  AWS_DEFAULT_REGION: us-east-1
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Signs in to AWS with GitHub's OIDC role, which trusts only jobs in these environments.
+      id-token: write
+
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Deploy infrastructure to ${{ inputs.environment }}
+        uses: ./infra/aws/.github/actions/deploy
+        with:
+          environment: ${{ inputs.environment }}
+          action: infra
+          aws-role-arn: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_DEFAULT_REGION }}

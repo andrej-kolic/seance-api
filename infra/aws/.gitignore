@@ -1,0 +1,2 @@
+# Written by deploy.sh: the main template with its nested templates uploaded to S3.
+packaged.template

@@ -1,0 +1,33 @@
+{
+  "project_name": "seance-api",
+  "region": "us-east-1",
+  "oidc": {
+    "oidc_arn": "arn:aws:iam::629994690329:oidc-provider/token.actions.githubusercontent.com",
+    "github_org": "andrej-kolic",
+    "github_repo": "seance-api"
+  },
+  "environments": {
+    "staging": {
+      "parameters": {
+        "DomainName": "andrejkolic.com",
+        "SubDomain": "seance-api-staging",
+        "HostedZoneId": "Z00295123IDZ7CVMX671W",
+        "AllowedOrigins": "https://seance-dev.andrejkolic.com,https://seance-staging.andrejkolic.com",
+        "AllowLocalhost": "true",
+        "ThrottlingRateLimit": "2",
+        "ThrottlingBurstLimit": "5"
+      }
+    },
+    "production": {
+      "parameters": {
+        "DomainName": "andrejkolic.com",
+        "SubDomain": "seance-api",
+        "HostedZoneId": "Z00295123IDZ7CVMX671W",
+        "AllowedOrigins": "https://seance.andrejkolic.com",
+        "AllowLocalhost": "false",
+        "ThrottlingRateLimit": "8",
+        "ThrottlingBurstLimit": "16"
+      }
+    }
+  }
+}

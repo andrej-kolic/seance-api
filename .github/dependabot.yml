@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # "/" covers .github/workflows only; each local action needs its own entry.
+  # npm joins when the handler brings a package.json.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /infra/aws/.github/actions/deploy
+    schedule:
+      interval: weekly
+    # A release gets 3 days before Dependabot proposes it, so a bad one is usually pulled by then.
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns:
+          - '*'

@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Séance RPC proxy: one stage (Lambda + API Gateway HTTP API + custom domain)'
+
+# The nested TemplateURLs are local paths, which only `aws cloudformation package` (deploy.sh) turns into S3 URLs.
+Metadata:
+  cfn-lint:
+    config:
+      ignore_checks:
+        - W3002
+
+Parameters:
+  ProjectName:
+    Type: String
+    Description: 'Project name, the prefix of every resource name, e.g. seance-api'
+    AllowedPattern: '^[a-z][a-z0-9-]{2,19}$'
+    ConstraintDescription: 'Must be lowercase, alphanumeric with hyphens, 3-20 characters'
+
+  Environment:
+    Type: String
+    Description: 'Stage this stack serves; names its resources, e.g. seance-api-staging'
+    AllowedValues:
+      - staging
+      - production
+
+  DomainName:
+    Type: String
+    Description: 'The apex domain name, e.g. andrejkolic.com'
+
+  SubDomain:
+    Type: String
+    Description: 'Subdomain prefix, e.g. seance-api-staging for seance-api-staging.andrejkolic.com'
+
+  HostedZoneId:
+    Type: String
+    Description: 'Route 53 hosted zone ID of DomainName'
+
+  AllowedOrigins:
+    Type: String
+    Description: 'Comma-separated browser origins the proxy accepts, e.g. https://seance.andrejkolic.com'
+
+  AllowLocalhost:
+    Type: String
+    Description: 'Whether the proxy also accepts pages on the caller''s own machine on any port, e.g. http://localhost:4173'
+    AllowedValues:
+      - 'true'
+      - 'false'
+
+  ThrottlingRateLimit:
+    Type: Number
+    Description: 'Steady requests per second API Gateway lets through for this stage'
+
+  ThrottlingBurstLimit:
+    Type: Number
+    Description: 'Requests API Gateway lets through at once above the steady rate'
+
+  NodeRuntime:
+    Type: String
+    Description: 'Node.js runtime of the Lambda function'
+    Default: 'nodejs24.x'
+    AllowedValues:
+      - 'nodejs22.x'
+      - 'nodejs24.x'
+
+  LambdaMemory:
+    Type: Number
+    Description: 'Lambda memory in MB; the proxy only forwards JSON, so the minimum is enough'
+    Default: 128
+    MinValue: 128
+    MaxValue: 10240
+
+  LambdaTimeout:
+    Type: Number
+    Description: 'Lambda timeout in seconds; above it, API Gateway answers 503'
+    Default: 10
+    MinValue: 3
+    MaxValue: 29
+
+Resources:
+  CertificateStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: ./acm-certificate.yaml
+      Parameters:
+        DomainName: !Ref DomainName
+        SubDomain: !Ref SubDomain
+        HostedZoneId: !Ref HostedZoneId
+
+  LambdaStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: ./lambda.yaml
+      Parameters:
+        FunctionName: !Sub '${ProjectName}-${Environment}'
+        AllowedOrigins: !Ref AllowedOrigins
+        AllowLocalhost: !Ref AllowLocalhost
+        NodeRuntime: !Ref NodeRuntime
+        LambdaMemory: !Ref LambdaMemory
+        LambdaTimeout: !Ref LambdaTimeout
+
+  ApiGatewayStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: ./api-gateway.yaml
+      Parameters:
+        ApiName: !Sub '${ProjectName}-${Environment}'
+        DomainName: !Ref DomainName
+        SubDomain: !Ref SubDomain
+        CertificateArn: !GetAtt CertificateStack.Outputs.CertificateArn
+        LambdaFunctionArn: !GetAtt LambdaStack.Outputs.FunctionArn
+        ThrottlingRateLimit: !Ref ThrottlingRateLimit
+        ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
+
+  Route53Stack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: ./route53.yaml
+      Parameters:
+        DomainName: !Ref DomainName
+        SubDomain: !Ref SubDomain
+        HostedZoneId: !Ref HostedZoneId
+        ApiGatewayDomainName: !GetAtt ApiGatewayStack.Outputs.CustomDomainRegionalDomainName
+        ApiGatewayHostedZoneId: !GetAtt ApiGatewayStack.Outputs.CustomDomainRegionalHostedZoneId
+
+Outputs:
+  ApiUrl:
+    Description: 'URL Séance sends its RPC calls to'
+    Value: !Sub 'https://${SubDomain}.${DomainName}'
+
+  ApiGatewayEndpoint:
+    Description: 'API Gateway default endpoint, for checks before DNS has spread'
+    Value: !GetAtt ApiGatewayStack.Outputs.ApiEndpoint
+
+  LambdaFunctionName:
+    Description: 'Lambda function the code deploy updates'
+    Value: !GetAtt LambdaStack.Outputs.FunctionName
+
+  LogGroupName:
+    Description: 'CloudWatch log group of the Lambda function'
+    Value: !GetAtt LambdaStack.Outputs.LogGroupName

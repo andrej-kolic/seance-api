@@ -1,0 +1,10 @@
+# zizmor's settings for the "Audit workflow security" step in verify-code.yml.
+# Run it locally: zizmor --offline --config .github/zizmor.yml .github infra/aws/.github/actions/deploy
+rules:
+  # Matches the cooldown in dependabot.yml.
+  dependabot-cooldown:
+    config:
+      days: 3
+  # It asks for `uses: $/...`, which actionlint rejects until rhysd/actionlint#711 lands.
+  self-repository:
+    disable: true

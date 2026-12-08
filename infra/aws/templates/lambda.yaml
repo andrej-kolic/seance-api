@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Lambda function of one stage, with its role and log group'
+
+Parameters:
+  FunctionName:
+    Type: String
+    Description: 'Function name, also its role and log group name, e.g. seance-api-staging'
+
+  AllowedOrigins:
+    Type: String
+
+  AllowLocalhost:
+    Type: String
+
+  NodeRuntime:
+    Type: String
+
+  LambdaMemory:
+    Type: Number
+
+  LambdaTimeout:
+    Type: Number
+
+Resources:
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${FunctionName}-lambda'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      # Writing its own logs is all the function needs: it reads nothing else in AWS.
+      ManagedPolicyArns:
+        - 'arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+
+  # Created here rather than by Lambda on first run, so logs expire after RetentionInDays.
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${FunctionName}'
+      RetentionInDays: 7
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: LogGroup
+    Properties:
+      FunctionName: !Ref FunctionName
+      Description: 'Séance RPC proxy'
+      Runtime: !Ref NodeRuntime
+      Handler: index.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      MemorySize: !Ref LambdaMemory
+      Timeout: !Ref LambdaTimeout
+      # The proxy answers CORS itself from these, because API Gateway can't allow localhost on
+      # any port: it takes only exact origins, *, or http://*. For staging, e.g.
+      # ALLOWED_ORIGINS=https://seance-dev.andrejkolic.com,https://seance-staging.andrejkolic.com
+      # and ALLOW_LOCALHOST=true, which also accepts http://localhost:5173 or http://127.0.0.1:4173.
+      Environment:
+        Variables:
+          ALLOWED_ORIGINS: !Ref AllowedOrigins
+          ALLOW_LOCALHOST: !Ref AllowLocalhost
+      # A placeholder until the code deploy replaces it; a stack update leaves the deployed code alone,
+      # because CloudFormation only compares this inline text with the template's previous text.
+      # It answers every request with 503 {"error":"not deployed yet"}.
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({
+            statusCode: 503,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ error: 'not deployed yet' }),
+          });
+
+Outputs:
+  FunctionArn:
+    Value: !GetAtt ApiFunction.Arn
+
+  FunctionName:
+    Value: !Ref ApiFunction
+
+  LogGroupName:
+    Value: !Ref LogGroup
