@@ -1,0 +1,123 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'API Gateway HTTP API of one stage, with CORS, throttling and its custom domain'
+
+Parameters:
+  ApiName:
+    Type: String
+    Description: 'API name, also its access log group name, e.g. seance-api-staging'
+
+  DomainName:
+    Type: String
+
+  SubDomain:
+    Type: String
+
+  CertificateArn:
+    Type: String
+
+  LambdaFunctionArn:
+    Type: String
+
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Description: 'Browser origins that may call the API, e.g. https://seance.andrejkolic.com'
+
+  ThrottlingRateLimit:
+    Type: Number
+
+  ThrottlingBurstLimit:
+    Type: Number
+
+Resources:
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/apigateway/${ApiName}'
+      RetentionInDays: 7
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref ApiName
+      Description: 'Séance RPC proxy'
+      ProtocolType: HTTP
+      # API Gateway answers the browser's preflight itself and adds these headers to every answer,
+      # so the function needn't. A browser on another origin can't read the answers; a client
+      # outside a browser ignores CORS, which is why the function checks the origin as well.
+      # Séance's @solana/kit sends content-type and solana-client, e.g. "solana-client: js/8.6.0".
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods:
+          - POST
+        AllowHeaders:
+          - content-type
+          - solana-client
+        MaxAge: 86400
+        AllowCredentials: false
+
+  LambdaIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Ref LambdaFunctionArn
+      PayloadFormatVersion: '2.0'
+
+  # JSON-RPC uses POST to one URL, so POST / is the only route; anything else gets 404 from
+  # API Gateway without starting the function.
+  RpcRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'POST /'
+      Target: !Sub 'integrations/${LambdaIntegration}'
+
+  DefaultStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: '$default'
+      AutoDeploy: true
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","requestTime":"$context.requestTime","httpMethod":"$context.httpMethod","routeKey":"$context.routeKey","status":"$context.status","protocol":"$context.protocol","responseLength":"$context.responseLength","integrationLatency":"$context.integrationLatency"}'
+      # Requests over these limits get 429 before reaching the function or Helius.
+      # Both stages share one Helius account, which allows 10 RPC requests a second on the free plan.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ThrottlingRateLimit
+        ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
+
+  CustomDomain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Properties:
+      DomainName: !Sub '${SubDomain}.${DomainName}'
+      DomainNameConfigurations:
+        - CertificateArn: !Ref CertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  ApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    DependsOn: DefaultStage
+    Properties:
+      DomainName: !Ref CustomDomain
+      ApiId: !Ref HttpApi
+      Stage: '$default'
+
+  LambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LambdaFunctionArn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*'
+
+Outputs:
+  ApiEndpoint:
+    Value: !GetAtt HttpApi.ApiEndpoint
+
+  CustomDomainRegionalDomainName:
+    Value: !GetAtt CustomDomain.RegionalDomainName
+
+  CustomDomainRegionalHostedZoneId:
+    Value: !GetAtt CustomDomain.RegionalHostedZoneId

@@ -1,0 +1,33 @@
+name: 'Deploy RPC proxy infrastructure'
+description: 'Signs in to AWS through OIDC and runs infra/aws/scripts/deploy.sh for one environment'
+inputs:
+  environment:
+    description: 'Deployment environment (staging, production)'
+    required: true
+  action:
+    description: 'deploy.sh action (infra, outputs)'
+    required: true
+  aws-role-arn:
+    description: 'AWS IAM Role ARN for OIDC authentication'
+    required: true
+  aws-region:
+    description: 'AWS region for deployment'
+    required: false
+    default: 'us-east-1'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Configure AWS credentials using OIDC
+      uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+      with:
+        role-to-assume: ${{ inputs.aws-role-arn }}
+        role-session-name: github-actions-${{ inputs.environment }}
+        aws-region: ${{ inputs.aws-region }}
+
+    - name: Run ${{ inputs.action }} for ${{ inputs.environment }}
+      shell: bash
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+        ACTION: ${{ inputs.action }}
+      run: ./infra/aws/scripts/deploy.sh "$ACTION" "$ENVIRONMENT"

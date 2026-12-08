@@ -1,0 +1,42 @@
+# AWS infrastructure
+
+One CloudFormation stack per stage, `seance-api-staging` and `seance-api-production`. Each holds:
+
+- a Lambda function, the proxy (a placeholder answering 503 until its code is deployed),
+- an API Gateway HTTP API with one route, `POST /`, plus CORS for the stage's origins and request throttling,
+- a custom domain with its ACM certificate and Route 53 records, e.g. `https://seance-api-staging.andrejkolic.com`.
+
+Each stage's subdomain, allowed origins and throttling live in [`deploy-config.json`](deploy-config.json).
+
+| Stage | URL | Séance sites it accepts |
+| --- | --- | --- |
+| staging | `https://seance-api-staging.andrejkolic.com` | `seance-dev`, `seance-staging` |
+| production | `https://seance-api.andrejkolic.com` | `seance` |
+
+## One-time setup: GitHub OIDC
+
+GitHub Actions deploys with a role it gets through OIDC, so no AWS keys are stored in GitHub. The role only trusts jobs that run in this repo's `staging` or `production` environment, and it can only change this project's stage stacks.
+
+With admin AWS credentials and `gh`, `jq` and the AWS CLI installed, run once:
+
+```bash
+./infra/aws/scripts/oidc.sh
+```
+
+It reuses the account's GitHub OIDC provider (`oidc.oidc_arn` in `deploy-config.json`), deploys the `seance-api-github-oidc` stack and prints the role ARN. Save it as the repo secret `AWS_ROLE_ARN`. Run it again after adding an environment to `deploy-config.json`, so the role trusts it.
+
+## Deploy
+
+Run the **Deploy: AWS: Infrastructure** workflow and choose the environment. Locally, with AWS credentials:
+
+```bash
+./infra/aws/scripts/deploy.sh infra staging     # create or update the stack
+./infra/aws/scripts/deploy.sh outputs staging   # print ApiUrl, LambdaFunctionName, ...
+./infra/aws/scripts/deploy.sh validate          # check the templates with CloudFormation
+```
+
+The first deploy of a stage waits for DNS validation of its certificate, usually a few minutes.
+
+## Checks
+
+The `Verify: Code` workflow runs actionlint, zizmor, shellcheck and cfn-lint on every PR; none of them needs AWS credentials.
