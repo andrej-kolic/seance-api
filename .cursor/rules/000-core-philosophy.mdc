@@ -30,4 +30,4 @@ Single-package pnpm repo: one TypeScript Lambda handler, TypeScript strict. Bran
 
 ## Before calling it done
 
-Run `pnpm lint`, `pnpm test`, and `pnpm check:type`.
+Run `pnpm quality-checks`.

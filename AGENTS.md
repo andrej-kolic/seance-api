@@ -12,6 +12,7 @@ Mainnet Solana RPC proxy for [Séance](https://github.com/andrej-kolic/seance). 
 
 ## Common commands
 
+- All code checks and the build: `pnpm quality-checks` (format, type, lint, test, build; not the agent rules)
 - Test: `pnpm test`
 - Type check: `pnpm check:type`
 - Lint: `pnpm lint`

@@ -14,6 +14,7 @@
     "check:type": "tsc",
     "format": "oxfmt src *.config.ts",
     "lint": "oxlint --type-aware",
+    "quality-checks": "pnpm check:format && pnpm check:type && pnpm lint && pnpm test && pnpm build",
     "test": "vitest run",
     "test:watch": "vitest",
     "rules:check": "rulesync install --frozen && rulesync generate --check -f rules,commands -t claudecode,cursor",
