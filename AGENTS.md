@@ -44,6 +44,10 @@ After changing `.rulesync/**`, run `pnpm rules:install` and commit the generated
 
 The `concision`, `conversation-style`, `decisions`, `documentation`, `git`, `jsdoc`, `security` and `testing` rules come from [`andrej-kolic/playbook`](https://github.com/andrej-kolic/playbook), set in `rulesync.jsonc` and pinned in `rulesync.lock`. `pnpm rules:outdated` checks for changes, `pnpm rules:update` takes them. Edit them in the playbook repo, not in `.rulesync/rules/`: a file there with the same name replaces the playbook rule.
 
+## Direct commits to main
+
+A small fix goes straight to `main`, without a PR: one that changes no handler behavior and no infra, such as docs, comments, agent rules or Dependabot config. A push to `main` runs no CI, so before pushing run `pnpm quality-checks`, and `pnpm rules:check` when `.rulesync/` changed. Anything else, `src/`, `infra/` or `.github/workflows/` included, goes through a PR.
+
 ## Gotchas
 
 - **Deploy** only when asked: it changes a live API. Workflows and commands: [`infra/aws/README.md`](infra/aws/README.md#deploy).
