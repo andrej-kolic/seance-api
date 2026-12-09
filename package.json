@@ -16,10 +16,10 @@
     "lint": "oxlint --type-aware",
     "test": "vitest run",
     "test:watch": "vitest",
-    "rules:check": "rulesync install --frozen && rulesync generate --check -f rules -t claudecode,cursor",
-    "rules:install": "rulesync install && rulesync generate -f rules -t claudecode,cursor",
+    "rules:check": "rulesync install --frozen && rulesync generate --check -f rules,commands -t claudecode,cursor",
+    "rules:install": "rulesync install && rulesync generate -f rules,commands -t claudecode,cursor",
     "rules:outdated": "pnpm dlx github:andrej-kolic/playbook rules --check",
-    "rules:update": "rulesync install --update && rulesync generate -f rules -t claudecode,cursor"
+    "rules:update": "rulesync install --update && rulesync generate -f rules,commands -t claudecode,cursor"
   },
   "devDependencies": {
     "@types/aws-lambda": "8.10.164",
