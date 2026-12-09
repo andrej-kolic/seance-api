@@ -19,6 +19,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # @types/node follows the Lambda's Node.js major (nodejs24.x); raise both together.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     cooldown:
       default-days: 3
     groups:
