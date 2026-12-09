@@ -4,7 +4,8 @@
     "cursor"
   ],
   "features": [
-    "rules"
+    "rules",
+    "commands"
   ],
   "sources": [
     {
