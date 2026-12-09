@@ -14,8 +14,8 @@
         "HostedZoneId": "Z00295123IDZ7CVMX671W",
         "AllowedOrigins": "https://seance-dev.andrejkolic.com,https://seance-staging.andrejkolic.com",
         "AllowLocalhost": "true",
-        "ThrottlingRateLimit": "2",
-        "ThrottlingBurstLimit": "5"
+        "ThrottlingRateLimit": "8",
+        "ThrottlingBurstLimit": "16"
       }
     },
     "production": {
