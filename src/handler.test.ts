@@ -110,6 +110,27 @@ describe('forwarding', () => {
     });
   });
 
+  it('forwards getAssetsByOwner with its named params untouched', async () => {
+    const body = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'getAssetsByOwner',
+      params: {
+        ownerAddress: '86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY',
+        page: 1,
+        limit: 12,
+        options: { showCollectionMetadata: true },
+      },
+    });
+    const result = await handler(event('POST', { body }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      UPSTREAM,
+      expect.objectContaining({ body }),
+    );
+    expect(result.statusCode).toBe(200);
+  });
+
   it('decodes a base64 body before forwarding it', async () => {
     const body = call('getBalance');
     await handler({
