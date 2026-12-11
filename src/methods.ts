@@ -1,6 +1,6 @@
 /**
- * The JSON-RPC methods the proxy forwards, all that Séance's `/wallet` page
- * calls on mainnet. A method missing here gets a "Method not found" reply
+ * The JSON-RPC methods the proxy forwards, all that Séance's `/wallet` and
+ * `/nfts` pages call on mainnet. A method missing here gets a "Method not found" reply
  * instead of reaching the RPC provider, so a new call in Séance must be added
  * here first; Séance's tests use a mock RPC and won't catch a missing one.
  */
@@ -20,6 +20,9 @@ export const ALLOWED_METHODS = [
   'sendTransaction',
   'getSignatureStatuses',
   'getEpochInfo',
+  // The `/nfts` page's list of an account's NFTs. A DAS method, which not
+  // every provider serves: Helius does, PublicNode answers "Method not found".
+  'getAssetsByOwner',
 ] as const;
 
 export type AllowedMethod = (typeof ALLOWED_METHODS)[number];
