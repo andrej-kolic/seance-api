@@ -23,13 +23,13 @@
     "rules:update": "rulesync install --update && rulesync generate -f rules,commands -t claudecode,cursor"
   },
   "devDependencies": {
-    "@types/aws-lambda": "8.10.164",
-    "@types/node": "24.19.4",
+    "@types/aws-lambda": "8.10.165",
+    "@types/node": "24.19.5",
     "esbuild": "0.28.2",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
-    "rulesync": "^43.20.1",
+    "rulesync": "^47.0.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
