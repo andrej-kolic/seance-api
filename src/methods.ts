@@ -9,6 +9,9 @@ export const ALLOWED_METHODS = [
   'getBalance',
   'getSignaturesForAddress',
   'getTokenAccountsByOwner',
+  // One row of the recent-transactions list: its direction, counterparty,
+  // amount and token, read from the jsonParsed transaction.
+  'getTransaction',
   // Checks before a send: fee, recipient and rent.
   'getFeeForMessage',
   'getAccountInfo',

@@ -131,6 +131,25 @@ describe('forwarding', () => {
     expect(result.statusCode).toBe(200);
   });
 
+  it('forwards getTransaction for a row of the transaction list', async () => {
+    const body = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'getTransaction',
+      params: [
+        '5h6xBEauJ3PK6SWCZ1PGjBvj8vDdWG3KpwATGy1ARAXFSDwt8GFXM7W5Ncn16wmqokgpiKRLuS83KUxyZyv2sUYv',
+        { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
+      ],
+    });
+    const result = await handler(event('POST', { body }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      UPSTREAM,
+      expect.objectContaining({ body }),
+    );
+    expect(result.statusCode).toBe(200);
+  });
+
   it('decodes a base64 body before forwarding it', async () => {
     const body = call('getBalance');
     await handler({
