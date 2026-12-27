@@ -42,7 +42,7 @@ This repo uses [rulesync](https://github.com/dyoshikawa/rulesync) to generate to
 
 After changing `.rulesync/**`, run `pnpm rules:install` and commit the generated outputs.
 
-The `concision`, `conversation-style`, `decisions`, `documentation`, `git`, `jsdoc`, `security` and `testing` rules come from [`andrej-kolic/playbook`](https://github.com/andrej-kolic/playbook), set in `rulesync.jsonc` and pinned in `rulesync.lock`. `pnpm rules:outdated` checks for changes, `pnpm rules:update` takes them. Edit them in the playbook repo, not in `.rulesync/rules/`: a file there with the same name replaces the playbook rule.
+The `code-comments`, `concision`, `conversation-style`, `decisions`, `documentation`, `git`, `security` and `testing` rules come from [`andrej-kolic/playbook`](https://github.com/andrej-kolic/playbook), set in `rulesync.jsonc` and pinned in `rulesync.lock`. `pnpm rules:outdated` checks for changes, `pnpm rules:update` takes them. Edit them in the playbook repo, not in `.rulesync/rules/`: a file there with the same name replaces the playbook rule.
 
 ## Direct commits to main
 
