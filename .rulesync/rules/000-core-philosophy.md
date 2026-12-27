@@ -33,7 +33,7 @@ Single-package pnpm repo: one TypeScript Lambda handler, TypeScript strict. Bran
 
 ## Code style
 
-- No comments that narrate what the code does. Comments explain _why_, not _what_. JSDoc is the exception — see the code-comments rule.
+- Comments: follow the `code-comments` rule.
 
 ## Before calling it done
 
